@@ -34,7 +34,7 @@ If the client can only start local (stdio) servers, bridge to the hosted server 
 
 The server uses OAuth. On first use, the client opens a browser window. The user signs in with their Chartsy account and clicks Approve. There's no API key to ask for.
 
-For an agent with no browser (a server, a scheduled job, CI), the user generates a token in Chartsy under **Settings → Claude & MCP → Generate token**. Send it on every request:
+For an agent with no browser (a server, a scheduled job, CI), the user generates a token in Chartsy under **Settings → AI & Integrations → Generate token**. Send it on every request:
 
 ```json
 {
@@ -56,6 +56,6 @@ Call `list_accounts`. It should return the user's connected billing accounts. If
 
 ## Notes
 
-- All 19 tools are read-only.
+- All 21 tools are read-only.
 - Each tool call uses one ChartsyAI question from the user's monthly allowance.
 - The skill in `skills/chartsy/SKILL.md` explains which tool answers which question.

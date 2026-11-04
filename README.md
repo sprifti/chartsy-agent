@@ -94,7 +94,7 @@ sign-in in your browser:
 OAuth needs someone to click **Approve** in a browser. For an agent running unattended,
 such as OpenClaw on a VPS, a scheduled job or a CI pipeline, use a personal token instead:
 
-1. In Chartsy, go to **Settings → Claude & MCP** → **Generate token**. It's shown once,
+1. In Chartsy, go to **Settings → AI & Integrations** → **Generate token**. It's shown once,
    so copy it then.
 2. Store it as a secret (e.g. `CHARTSY_MCP_TOKEN`). Never commit it.
 3. Send it on every request:
@@ -126,11 +126,12 @@ questions like any other client, one per tool call, so schedule it sensibly. A d
 
 ## Tools
 
-All 19 tools are read-only and scoped to the accounts and sites your login owns.
+All 21 tools are read-only and scoped to the accounts and sites your login owns.
 
 | Area | Tools |
 | --- | --- |
 | Everything at once | `get_business_snapshot`, `get_daily_snapshot` |
+| What changed and why | `get_business_briefing`, `get_mrr_movements` |
 | Revenue | `get_mrr`, `get_mrr_by_plan`, `get_mrr_by_country`, `get_revenue_breakdown`, `get_refund_summary`, `get_goal_progress` |
 | Customers and churn | `get_churn_rate`, `get_new_subscribers`, `list_at_risk_customers`, `list_top_customers`, `get_customer_concentration` |
 | Site traffic | `list_tracked_sites`, `get_site_traffic`, `get_traffic_sources`, `get_monthly_events_usage` |
