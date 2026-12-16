@@ -19,6 +19,9 @@ This repo bundles what every agent install points at:
   UTM-tagged links. If you also connect a publishing tool's MCP (e.g. Postiz or Publer) to the same
   agent, the skill tells it to save the posts there as drafts for your review. Chartsy itself
   is read-only and never posts anything.
+- **The `chartsy-setup` skill** ([`skills/chartsy-setup/SKILL.md`](skills/chartsy-setup/SKILL.md)).
+  Run it in your website's code and your agent installs the Chartsy script and signup
+  tracking for you. It works on any plan and doesn't need the MCP server.
 
 > **Usage:** every tool call counts as one ChartsyAI question against your plan's monthly
 > allowance, the same budget as questions asked inside Chartsy. The skill steers agents to
@@ -26,6 +29,25 @@ This repo bundles what every agent install points at:
 
 **You need:** a Chartsy account (any plan, including the free trial) with a payment
 provider connected and synced.
+
+---
+
+## Set up tracking with your agent
+
+In your website's project:
+
+```bash
+npx skills add sprifti/chartsy-agent --skill chartsy-setup
+```
+
+Then copy your script tag from Chartsy (**Growth → Set up tracking**) and tell your agent:
+
+> Set up Chartsy tracking on this site. Here's my script tag: `<script async src=...>`
+
+It adds the script to every page, reports new signups from your server or browser, and
+handles cookie banners and content security policies. You review the changes, set your secret
+key if it asks for one, and deploy. Already installed the Claude Code plugin? The skill is
+included.
 
 ---
 
@@ -150,6 +172,7 @@ takes effect immediately. Policy: https://chartsy.app/privacy-policy
 | --- | --- |
 | `skills/chartsy/SKILL.md` | All skill-aware agents (single source of truth) |
 | `skills/chartsy-growth-loop/SKILL.md` | Weekly revenue-driven marketing loop: which channels brought paying customers, then UTM-tagged post drafts |
+| `skills/chartsy-setup/` | Installing the tracking script and signup tracking in a website's code |
 | `.claude-plugin/`, `.mcp.json` | Claude Code plugin and marketplace |
 | `.cursor-plugin/` | Cursor plugin and marketplace |
 | `gemini-extension.json` | Gemini CLI extension |
