@@ -21,7 +21,8 @@ This repo bundles what every agent install points at:
   is read-only and never posts anything.
 - **The `chartsy-setup` skill** ([`skills/chartsy-setup/SKILL.md`](skills/chartsy-setup/SKILL.md)).
   Run it in your website's code and your agent installs the Chartsy script and signup
-  tracking for you. It works on any plan and doesn't need the MCP server.
+  tracking for you. Ask for server tracking too and it also counts visitors with ad blockers
+  and AI crawlers like ChatGPT. It works on any plan and doesn't need the MCP server.
 
 > **Usage:** every tool call counts as one ChartsyAI question against your plan's monthly
 > allowance, the same budget as questions asked inside Chartsy. The skill steers agents to

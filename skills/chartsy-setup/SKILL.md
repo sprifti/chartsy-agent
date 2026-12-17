@@ -1,6 +1,6 @@
 ---
 name: chartsy-setup
-description: Install Chartsy website tracking and signup tracking in the user's codebase. Use when the user asks to set up, install, add or fix Chartsy, the Chartsy script, Chartsy tracking or Chartsy signup/identify tracking, or pastes a Chartsy script tag (data-key="ch_pk_...") and wants it added to their site. Edits the project's own code; doesn't need the Chartsy MCP server.
+description: Install Chartsy website tracking, signup tracking and optional server-side page tracking in the user's codebase. Use when the user asks to set up, install, add or fix Chartsy, the Chartsy script, Chartsy tracking, Chartsy signup/identify tracking or Chartsy server tracking (ad-blocked visitors, AI crawlers), or pastes a Chartsy script tag (data-key="ch_pk_...") and wants it added to their site. Edits the project's own code; doesn't need the Chartsy MCP server.
 homepage: https://chartsy.app
 ---
 
@@ -10,6 +10,9 @@ Two jobs, in this order:
 
 1. **The script** on every page: records visits and where they came from.
 2. **Signups**: tells Chartsy which visitor became a user.
+
+A third, **server tracking**, is optional: do it only when the user asks for it (section 5). If
+that's all they ask for and the script is already installed, skip sections 3 and 4.
 
 Do the work in the code yourself. The user should only have to paste their script tag,
 possibly set one environment variable, deploy, and open their site.
@@ -169,18 +172,28 @@ stop there and say so: it works, but a rejected attempt (email already taken) ca
 and Google or magic-link signups are missed. If detection would pick the wrong form, put
 `data-chartsy-ignore` on that form.
 
-## 5. Check your work
+## 5. Server tracking (only if asked)
+
+Reports page views from the server as well, which catches visitors with ad blockers and AI
+crawlers such as ChatGPT, Claude and Perplexity. The script stays. Read
+[references/server-tracking.md](references/server-tracking.md) and follow it.
+
+If the user didn't ask, don't add it. Offer it in one line of the hand-over when the project
+has a server.
+
+## 6. Check your work
 
 1. Run the project's own type-check, lint or build, and the tests around signup.
 2. If it can run locally, fetch the home page and the signup page with curl and confirm
    the tag is in the HTML of each exactly once, with the real key.
 3. If you added server code, run it with `fetch` (or the HTTP client) stubbed and a dummy
    key: one call for a new account, none for a login or a rejected signup, and signup still
-   works when the call fails. Nothing may reach the real Chartsy.
+   works when the call fails. Nothing may reach the real Chartsy. For server tracking, use the
+   checks at the end of its reference.
 
 Don't wait for a visit to appear locally. Chartsy ignores localhost and automated browsers.
 
-## 6. Hand over
+## 7. Hand over
 
 Keep it short. Say what you changed, file by file, then list only the steps that apply:
 
@@ -192,6 +205,13 @@ Keep it short. Say what you changed, file by file, then list only the steps that
 3. Deploy.
 4. Open the live site in a normal browser window, and sign up once with a test email.
 5. In Chartsy, **Growth → Set up tracking** shows the visit and the signup arriving.
+6. If you added server tracking: its page, **Set up server tracking** under step 1 there, shows
+   page views arriving. AI crawlers come on their own schedule, often within days. Say that it
+   reports every visitor, including before they answer a cookie banner, and that the extra
+   visits count toward their Chartsy plan while AI crawler fetches don't.
+
+If you didn't add server tracking and the project has a server, offer it once: "Want visitors
+with ad blockers and AI crawlers like ChatGPT counted too? I can add that on your server."
 
 Say plainly what you couldn't check. If they tell you it's deployed, curl the live home and
 signup pages and confirm the tag is there.
@@ -209,6 +229,7 @@ https://chartsy.app/help/revenue-attribution. Don't touch checkout code unless t
 | Tag present, still nothing | An optimiser stripped the `data-` attributes or bundled the script: exclude `track.js` |
 | Signups have an unknown source | Script missing on the signup page; cookies not passed with the server call; call made from a webhook or job instead of the signup request; Laravel cookie exemption missing |
 | No signups, server route | `CHARTSY_SECRET_KEY` not set in production. Chartsy answers 200 when it accepts a signup and 204 when it doesn't (wrong key or invalid email) |
+| No page views from the server | `CHARTSY_SECRET_KEY` not set in production; pages served from a CDN cache; the URL sent has an internal host; the IP sent is the proxy's. The response's `results` says why: `url_not_allowed`, `missing_ip`, `internal_ip`; 401 is a wrong key |
 | Existing users counted as new | The call runs on login: add a new-account check |
 
 More: https://chartsy.app/help/signup-tracking
