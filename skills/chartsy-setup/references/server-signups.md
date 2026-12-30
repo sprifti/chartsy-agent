@@ -33,7 +33,7 @@ Content-Type: application/json
 
 | Field | Value |
 | --- | --- |
-| `email` | The new account's email. Required. |
+| `email_sha256` | SHA-256 of the new account's email, trimmed and lowercased first, as lowercase hex. Required, unless the site uses plain emails (below). |
 | `attribution_first` | `chartsy_attrib` cookie, URL-decoded then JSON-parsed, or null |
 | `attribution_last` | `chartsy_attrib_last` cookie, same way |
 | `journey` | `chartsy_journey` cookie, same way, or `[]` |
@@ -44,12 +44,24 @@ Content-Type: application/json
 Missing cookies are normal. Send the signup anyway. Chartsy keeps the first signup per
 email, so a repeat is harmless.
 
+**Hashed or plain.** Match the tag's `data-email`. If the tag has none, use the `email` field
+of the policy response from step 1 of the skill.
+
+- `hash`, or no answer: send `email_sha256`, as in the code below. The address never leaves
+  the project's server, and payments still match.
+- `plain`: the user chose to see who signed up. Send `email` with the address instead of
+  `email_sha256`, and leave the hashing out of the code below.
+
+Never send both, and never send the hash of an empty email.
+
 ## Node (Express, Next.js, others)
 
 Node 18+. Drop the types in a JavaScript project.
 
 ```ts
 // chartsy.ts
+import { createHash } from 'node:crypto';
+
 type Visitor = {
   cookie: (name: string) => string | undefined;
   ip?: string;
@@ -62,6 +74,9 @@ function readJson(raw?: string) {
   try { return JSON.parse(raw.startsWith('%') ? decodeURIComponent(raw) : raw); } catch { return null; }
 }
 
+// The same hash the Chartsy script makes. The address itself is never sent.
+const hashEmail = (email: string) => createHash('sha256').update(email.trim().toLowerCase()).digest('hex');
+
 /** Reports a new account to Chartsy. Never throws. */
 export async function reportSignup(email: string, v: Visitor): Promise<void> {
   const key = process.env.CHARTSY_SECRET_KEY;
@@ -71,7 +86,7 @@ export async function reportSignup(email: string, v: Visitor): Promise<void> {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
       body: JSON.stringify({
-        email,
+        email_sha256: hashEmail(email),
         attribution_first: readJson(v.cookie('chartsy_attrib')),
         attribution_last: readJson(v.cookie('chartsy_attrib_last')),
         journey: readJson(v.cookie('chartsy_journey')) ?? [],
@@ -87,6 +102,8 @@ export async function reportSignup(email: string, v: Visitor): Promise<void> {
   }
 }
 ```
+
+On an edge runtime without `node:crypto`, make the same hash with `crypto.subtle.digest`.
 
 **Express.** Needs `cookie-parser`, and `app.set('trust proxy', 1)` behind one proxy. If you
 add that setting, tell the user: it also affects `req.protocol`, so an OAuth `callbackURL`
@@ -157,6 +174,7 @@ Uses `requests`; add it if the project doesn't have it, or use the HTTP client i
 
 ```python
 # chartsy.py
+import hashlib
 import json
 import os
 from urllib.parse import unquote
@@ -171,6 +189,11 @@ def _cookie_json(request, name):
         return None
 
 
+def _hash_email(email):
+    """The same hash the Chartsy script makes. The address itself is never sent."""
+    return hashlib.sha256(email.strip().lower().encode()).hexdigest()
+
+
 def report_signup(request, email, url=""):
     """Reports a new account to Chartsy. Never raises."""
     key = os.environ.get("CHARTSY_SECRET_KEY")
@@ -181,7 +204,7 @@ def report_signup(request, email, url=""):
             "https://dashboard.chartsy.app/api/attribution/identify/",
             headers={"Authorization": f"Bearer {key}"},
             json={
-                "email": email,
+                "email_sha256": _hash_email(email),
                 "attribution_first": _cookie_json(request, "chartsy_attrib"),
                 "attribution_last": _cookie_json(request, "chartsy_attrib_last"),
                 "journey": _cookie_json(request, "chartsy_journey") or [],
@@ -219,6 +242,7 @@ Flask and FastAPI: same function with `request.cookies`, `request.remote_addr` (
 ```ruby
 # app/services/chartsy.rb
 require "net/http"
+require "digest"
 
 module Chartsy
   URL = URI("https://dashboard.chartsy.app/api/attribution/identify/")
@@ -231,7 +255,8 @@ module Chartsy
     cookies = request.cookies
     Net::HTTP.start(URL.host, URL.port, use_ssl: true, open_timeout: 3, read_timeout: 3) do |http|
       http.post(URL.path, {
-        email: email,
+        # The same hash the Chartsy script makes. The address itself is never sent.
+        email_sha256: Digest::SHA256.hexdigest(email.strip.downcase),
         attribution_first: json(cookies["chartsy_attrib"]),
         attribution_last: json(cookies["chartsy_attrib_last"]),
         journey: json(cookies["chartsy_journey"]) || [],
@@ -305,7 +330,8 @@ end
 
            try {
                Http::withToken($key)->timeout(3)->post('https://dashboard.chartsy.app/api/attribution/identify/', [
-                   'email' => $event->user->email,
+                   // The same hash the Chartsy script makes. The address itself is never sent.
+                   'email_sha256' => hash('sha256', mb_strtolower(trim($event->user->email))),
                    'attribution_first' => $json('chartsy_attrib'),
                    'attribution_last' => $json('chartsy_attrib_last'),
                    'journey' => $json('chartsy_journey') ?? [],

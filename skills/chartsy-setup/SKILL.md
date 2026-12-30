@@ -68,6 +68,8 @@ curl -s -w '\n%{http_code}\n' -A 'Mozilla/5.0 (compatible; chartsy-setup)' \
   - `storage: "forbidden"` means the site is cookieless: the tag should say
     `data-cookies="off"`. `"allowed"` goes with `"on"` or `"consent"`,
     and switching between those two needs no change in Chartsy.
+  - `email`: `"hash"` or `"plain"`, how signup emails are sent. Only needed for server
+    signups (step 4) when the tag has no `data-email`.
   - Ignore the other fields.
 - **204**: the key is wrong. Ask them to copy the tag again.
 - **No network**: carry on, and say the key wasn't checked.
@@ -156,6 +158,9 @@ Take the first row that fits:
 ```js
 window.chartsy?.identify({ email });
 ```
+
+Pass the address as it is: the script hashes it before sending, unless the tag says
+`data-email="plain"`.
 
 TypeScript: declare it once if the project type-checks.
 
